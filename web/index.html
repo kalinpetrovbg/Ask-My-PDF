@@ -18,8 +18,13 @@
   <main>
     <aside class="panel library" aria-labelledby="library-heading">
       <h2 id="library-heading">Documents</h2>
-      <label class="sr-only" for="upload">Add PDFs</label>
-      <input id="upload" type="file" accept=".pdf,application/pdf" multiple>
+      <div class="upload-actions">
+        <button id="choose-files" type="button">Choose Files</button>
+        <button id="choose-folder" type="button">Choose Folder</button>
+      </div>
+      <input id="upload" type="file" accept=".pdf,application/pdf" multiple hidden aria-label="Add PDFs">
+      <input id="folder" type="file" webkitdirectory multiple hidden aria-label="Add PDF folder">
+      <p class="fine" id="folder-help">Folder selection includes PDFs in subfolders.</p>
       <p class="fine">5 PDFs · 30 MB each · 200 pages total</p>
       <div class="side-actions">
         <button id="sample" type="button" class="secondary">Try sample</button>

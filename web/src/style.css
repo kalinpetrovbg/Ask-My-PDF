@@ -51,3 +51,5 @@ footer .help{margin:0;max-width:440px}
 .skip:focus{position:absolute;z-index:5;top:8px;left:8px;background:white;padding:8px}
 @media(max-width:820px){:root{font-size:16px}.header-inner,.bar-inner,main,footer{padding-inline:14px}.header-inner{min-height:68px}.header-inner img{width:180px}.header-right{gap:10px;font-size:14px}.privacy{font-size:12px}main{grid-template-columns:minmax(0,1fr);padding-block:16px 24px;gap:14px}.panel{padding:18px}.chat{min-height:360px}h1{font-size:23px}h2{font-size:21px}.form-actions button{width:100%}.bar-inner small{font-size:12px}textarea{min-height:112px}.answer{font-size:16px}.source{font-size:15px}}
 @media(max-width:350px){.header-right .privacy{display:none}.bar-inner{flex-wrap:wrap;padding-block:7px}.panel{padding:14px}}
+
+.upload-actions{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.upload-actions button{flex:1 1 auto}.upload-actions button:first-child{background:var(--red);border-color:var(--red);color:white}.upload-actions button:first-child:not(:disabled):hover{background:var(--red-dark)}#folder-help{margin:8px 0 0}

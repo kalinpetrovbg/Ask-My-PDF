@@ -2,11 +2,15 @@ import './style.css';
 import { LIMITS,chunkPages,keywordSearch,semanticSearch,makePrompt,extractiveAnswer } from './rag.js';
 import { runModel,resetModels } from './models.js';
 const $=id=>document.getElementById(id);
-const ui=Object.fromEntries(['upload','sample','clear','documents','mode','mode-info','counts','status','history','ask','question','submit'].map(id=>[id,$(id)]));
+const ui=Object.fromEntries(['upload','folder','choose-files','choose-folder','sample','clear','documents','mode','mode-info','counts','status','history','ask','question','submit'].map(id=>[id,$(id)]));
 let docs=[],chunks=[],vectors=null,busy=false;
+const folderSupported='webkitdirectory' in ui.folder;
+if(!folderSupported){ui['choose-folder'].disabled=true;$('folder-help').textContent='Folder selection is unavailable in this browser. Use Choose Files.';}
+ui['choose-files'].addEventListener('click',()=>ui.upload.click());
+ui['choose-folder'].addEventListener('click',()=>ui.folder.click());
 const descriptions={keyword:'Find relevant passages by matching words. No model download.',semantic:'Retrieve related passages using multilingual embeddings on your CPU. First use downloads a model.',ai:'Generate a short answer using retrieved evidence and a local Qwen model. Requires WebGPU and a large first-time model download.'};
 function status(text,error=false){ui.status.textContent=text;ui.status.classList.toggle('error',error)}
-function setBusy(value){busy=value;for(const el of [ui.upload,ui.sample,ui.clear,ui.mode])el.disabled=value;ui.submit.disabled=value||!chunks.length}
+function setBusy(value){busy=value;for(const el of [ui.upload,ui.folder,ui['choose-files'],ui.sample,ui.clear,ui.mode])el.disabled=value;ui['choose-folder'].disabled=value||!folderSupported;ui.submit.disabled=value||!chunks.length}
 function render(){
   ui.documents.replaceChildren();
   for(const d of docs){const li=document.createElement('li');li.textContent=d.name;const s=document.createElement('small');s.textContent=d.total+' page(s)';li.append(s);ui.documents.append(li)}
@@ -24,22 +28,35 @@ ui.sample.addEventListener('click',()=>{
   replaceLibrary([{name:'Sample — Research project',total:2,pages:[{document:'Sample — Research project',page:1,text:'The Aurora research project started in March 2025. Its purpose is to study solar energy storage. The team has a budget of 120,000 euros. The lead researcher is Dr. Elena Marin.'},{document:'Sample — Research project',page:2,text:'The first pilot will run for six months. Results are evaluated using battery efficiency, reliability and maintenance costs. The final report is scheduled for September 2025.'}]}]);
   status('Sample loaded. Try: What is the project budget?');
 });
-ui.upload.addEventListener('change',async()=>{
-  if(busy)return;const selected=Array.from(ui.upload.files||[]);ui.upload.value='';if(!selected.length)return;
-  if(selected.length+docs.length>LIMITS.files){status('Maximum five documents. Clear the library to start again.',true);return}
+async function importSelection(input,isFolder=false){
+  if(busy)return;
+  const raw=Array.from(input.files||[]);input.value='';if(!raw.length)return;
+  const selected=isFolder?raw.filter(file=>/\.pdf$/i.test(file.name)):raw;
+  const skipped=raw.length-selected.length;
+  if(!selected.length){status('No PDF files found in the selected folder.',true);return}
+  const nameOf=file=>file.webkitRelativePath||file.name;
+  const seen=new Set(docs.map(d=>d.name));
+  const pending=selected.filter(file=>{const name=nameOf(file);if(seen.has(name))return false;seen.add(name);return true});
+  const duplicates=selected.length-pending.length;
+  if(!pending.length){status('Selected PDFs are already loaded.');return}
+  if(pending.length+docs.length>LIMITS.files){status('Selection contains '+pending.length+' new files; only '+(LIMITS.files-docs.length)+' more PDF(s) can be loaded. Maximum five documents. Choose a smaller folder or clear the library.',true);return}
   setBusy(true);let next=[...docs],errors=[];
   try{
     const {readPDF}=await import('./pdf.js');
-    for(const file of selected){
-      if(next.some(d=>d.name===file.name)){errors.push(file.name+': already loaded');continue}
-      try{const parsed=await readPDF(file,LIMITS.pages-next.reduce((n,d)=>n+d.total,0),(page,total)=>status('Reading '+file.name+' · '+page+'/'+total));
+    for(const file of pending){
+      const name=nameOf(file);
+      try{const parsed=await readPDF(file,LIMITS.pages-next.reduce((n,d)=>n+d.total,0),(page,total)=>status('Reading '+name+' · '+page+'/'+total));
         chunkPages([...next,parsed].flatMap(d=>d.pages));next.push(parsed)
-      }catch(e){errors.push(file.name+': '+e.message)}
+      }catch(e){errors.push(name+': '+e.message)}
     }
-    if(next.length!==docs.length)replaceLibrary(next);
-    status(errors.length?errors.join(' · '):'PDFs ready. Ask a question.',!!errors.length);
+    const added=next.length-docs.length;
+    if(added)replaceLibrary(next);
+    const notes=[added+' PDF(s) added.',skipped?skipped+' non-PDF file(s) ignored.':'',duplicates?duplicates+' duplicate(s) skipped.':'',...errors].filter(Boolean);
+    status(notes.join(' '),!!errors.length);
   }catch(e){status('PDF processing failed: '+e.message,true)}finally{setBusy(false)}
-});
+}
+ui.upload.addEventListener('change',()=>importSelection(ui.upload));
+ui.folder.addEventListener('change',()=>importSelection(ui.folder,true));
 function display(question,answer,hits,label){
   const article=document.createElement('article');article.className='exchange';
   const h=document.createElement('h3');h.textContent=question;article.append(h);

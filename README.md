@@ -14,7 +14,7 @@ npm install
 npm run dev
 ```
 
-Choose up to five text-based PDFs (30 MB each, 200 pages in total), or try the built-in sample. Three modes:
+Use **Choose Files** or **Choose Folder** (supported browsers) to load up to five text-based PDFs (30 MB each, 200 pages in total), or try the built-in sample. Folder selection includes subfolders, ignores non-PDF files and preserves relative paths in citations. Selections exceeding the file count limit are rejected without replacing the current library. Three modes:
 
 - **Quick search:** weighted keyword retrieval, no model download.
 - **Semantic search:** multilingual MiniLM embeddings with Transformers.js/ONNX WASM, cosine retrieval and page-level excerpts.
@@ -36,7 +36,7 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The CI workflow runs unit tests and desktop/mobile Chromium E2E tests against the built site before deployment. E2E exercises actual text PDF extraction, sample, invalid file, no-match and viewport; it does not download the models or establish real-device inference quality. Configure Settings → Pages → Source → GitHub Actions for the workflow to publish. The production URL will be https://kalinpetrovbg.github.io/Ask-My-PDF/ after a successful deployment.
+The CI workflow runs unit tests and desktop/mobile Chromium E2E tests against the built site before deployment. E2E exercises actual text PDF extraction, sample, invalid file, nested folder selection, folder limits, no-match and viewport; it does not download the models or establish real-device inference quality. Configure Settings → Pages → Source → GitHub Actions for the workflow to publish. The production URL will be https://kalinpetrovbg.github.io/Ask-My-PDF/ after a successful deployment.
 
 ## Original Python edition
 

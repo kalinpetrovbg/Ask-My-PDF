@@ -1,4 +1,7 @@
 import {test,expect} from '@playwright/test';
+import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 function pdf(){
  const content='BT /F1 14 Tf 40 700 Td (The budget is 42000 euros.) Tj ET';
  const objects=['<< /Type /Catalog /Pages 2 0 R >>','<< /Type /Pages /Kids [3 0 R] /Count 1 >>','<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>','<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>','<< /Length '+content.length+' >>\nstream\n'+content+'\nendstream'];
@@ -52,4 +55,37 @@ test('mobile layout keeps readable controls without overflow',async({page},testI
   expect(metrics.question).toBeGreaterThanOrEqual(16);
   expect(metrics.stacked).toBeTruthy();
   expect(metrics.overflow).toBeFalsy();
+});
+
+test('folder upload reads nested PDFs and ignores other files',async({page})=>{
+  const dir=await mkdtemp(join(tmpdir(),'askmypdf-folder-'));
+  try{
+    await mkdir(join(dir,'nested'));await writeFile(join(dir,'budget.pdf'),pdf());await writeFile(join(dir,'nested','budget.pdf'),pdf());await writeFile(join(dir,'notes.txt'),'ignored');
+    await page.goto('/');
+    await expect(page.getByRole('button',{name:'Choose Files'})).toBeEnabled();
+    await expect(page.getByRole('button',{name:'Choose Folder'})).toBeEnabled();
+    await page.locator('#folder').setInputFiles(dir);
+    await expect(page.locator('#counts')).toContainText('2 document');
+    await expect(page.locator('#status')).toContainText('1 non-PDF file(s) ignored');
+    await expect(page.locator('#documents')).toContainText('nested/budget.pdf');
+    await page.getByLabel('Question about your PDF').fill('budget');
+    await page.getByRole('button',{name:'Ask PDF'}).click();
+    await expect(page.locator('#history')).toContainText('nested/budget.pdf · page 1');
+    await page.locator('#folder').setInputFiles(dir);
+    await expect(page.locator('#status')).toContainText('already loaded');
+    await expect(page.locator('#counts')).toContainText('2 document');
+  }finally{await rm(dir,{recursive:true,force:true})}
+});
+test('folder upload explains no PDF and limit errors',async({page})=>{
+  const dir=await mkdtemp(join(tmpdir(),'askmypdf-limit-'));
+  try{
+    await writeFile(join(dir,'notes.txt'),'not a PDF');
+    await page.goto('/');
+    await page.locator('#folder').setInputFiles(dir);
+    await expect(page.locator('#status')).toContainText('No PDF files found');
+    for(let i=0;i<6;i++)await writeFile(join(dir,'doc'+i+'.pdf'),pdf());
+    await page.locator('#folder').setInputFiles(dir);
+    await expect(page.locator('#status')).toContainText('Maximum five documents');
+    await expect(page.locator('#counts')).toHaveText('No documents loaded');
+  }finally{await rm(dir,{recursive:true,force:true})}
 });
