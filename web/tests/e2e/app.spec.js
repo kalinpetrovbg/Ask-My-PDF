@@ -9,7 +9,7 @@ test('real PDF upload and page reference',async({page})=>{await page.goto('/');a
 test('invalid file fails without enabling chat',async({page})=>{await page.goto('/');await page.locator('#upload').setInputFiles({name:'bad.pdf',mimeType:'application/pdf',buffer:Buffer.from('bad')});await expect(page.locator('#status')).toContainText('Not a valid PDF');await expect(page.getByRole('button',{name:'Ask PDF'})).toBeDisabled()});
 test('no match and narrow viewport',async({page})=>{await page.goto('/');await page.getByRole('button',{name:'Try sample'}).click();await page.getByLabel('Question about your PDF').fill('unicorn');await page.getByRole('button',{name:'Ask PDF'}).click();await expect(page.locator('#history')).toContainText('No sufficiently relevant');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy()});
 
-test('compact light interface and accessible controls',async({page})=>{
+test('spacious light interface and accessible controls',async({page})=>{
   await page.goto('/');
   await expect(page.getByRole('heading',{name:'Ask a question'})).toBeVisible();
   await expect(page.getByRole('heading',{name:'Documents'})).toBeVisible();
@@ -21,4 +21,35 @@ test('compact light interface and accessible controls',async({page})=>{
   await page.getByText('About local AI',{exact:true}).click();
   await expect(page.getByText('AI modes download model weights',{exact:false})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+});
+
+test('desktop layout uses available width and readable text',async({page},testInfo)=>{
+  test.skip(testInfo.project.name==='mobile','Desktop viewport regression');
+  for(const width of [1280,1920]){
+    await page.setViewportSize({width,height:1080});
+    await page.goto('/');
+    const metrics=await page.evaluate(()=>{
+      const main=document.querySelector('main'),chat=document.querySelector('.chat'),library=document.querySelector('.library'),question=document.querySelector('#question');
+      return {viewport:innerWidth,main:main.clientWidth,chat:chat.clientWidth,library:library.clientWidth,bodyFont:parseFloat(getComputedStyle(document.body).fontSize),questionHeight:question.clientHeight,chatHeight:chat.clientHeight,overflow:document.documentElement.scrollWidth>innerWidth+1};
+    });
+    expect(metrics.main).toBeGreaterThanOrEqual(width*.94);
+    expect(metrics.chat).toBeGreaterThan(width*.60);
+    expect(metrics.library).toBeGreaterThanOrEqual(298);
+    expect(metrics.bodyFont).toBeGreaterThanOrEqual(17);
+    expect(metrics.questionHeight).toBeGreaterThanOrEqual(120);
+    expect(metrics.chatHeight).toBeGreaterThanOrEqual(510);
+    expect(metrics.overflow).toBeFalsy();
+  }
+});
+test('mobile layout keeps readable controls without overflow',async({page},testInfo)=>{
+  test.skip(testInfo.project.name!=='mobile','Mobile viewport regression');
+  await page.goto('/');
+  const metrics=await page.evaluate(()=>{
+    const library=document.querySelector('.library').getBoundingClientRect(),chat=document.querySelector('.chat').getBoundingClientRect();
+    return {font:parseFloat(getComputedStyle(document.body).fontSize),stacked:chat.top>=library.bottom,overflow:document.documentElement.scrollWidth>innerWidth+1,question:parseFloat(getComputedStyle(document.querySelector('#question')).fontSize)};
+  });
+  expect(metrics.font).toBeGreaterThanOrEqual(16);
+  expect(metrics.question).toBeGreaterThanOrEqual(16);
+  expect(metrics.stacked).toBeTruthy();
+  expect(metrics.overflow).toBeFalsy();
 });
