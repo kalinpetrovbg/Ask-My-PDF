@@ -1,6 +1,8 @@
 import './style.css';
 import { LIMITS,chunkPages,keywordSearch,semanticSearch,makePrompt,extractiveAnswer } from './rag.js';
 import { runModel,resetModels } from './models.js';
+import { setupProfile,getProfile,askOpenAI } from './profile.js';
+import { isOverview,overviewPassages,fullPageContext } from './overview.js';
 const $=id=>document.getElementById(id);
 const ui=Object.fromEntries(['upload','folder','choose-files','choose-folder','sample','clear','documents','mode','mode-info','counts','status','history','ask','question','submit'].map(id=>[id,$(id)]));
 let docs=[],chunks=[],vectors=null,busy=false;
@@ -8,7 +10,7 @@ const folderSupported='webkitdirectory' in ui.folder;
 if(!folderSupported){ui['choose-folder'].disabled=true;$('folder-help').textContent='Folder selection is unavailable in this browser. Use Choose Files.';}
 ui['choose-files'].addEventListener('click',()=>ui.upload.click());
 ui['choose-folder'].addEventListener('click',()=>ui.folder.click());
-const descriptions={keyword:'Find relevant passages by matching words. No model download.',semantic:'Retrieve related passages using multilingual embeddings on your CPU. First use downloads a model.',ai:'Generate a short answer using retrieved evidence and a local Qwen model. Requires WebGPU and a large first-time model download.'};
+const descriptions={keyword:'Free keyword search. Shows matching passages, not generated answers.',ai:'Free local AI (Qwen 2.5 0.5B). Less accurate than a capable OpenAI model; requires WebGPU and a first-use model download. If unavailable, shows excerpts instead.',openai:'Uses your saved OpenAI key. Typically more accurate; extracted PDF text and questions are sent to OpenAI. API charges apply.'};
 function status(text,error=false){ui.status.textContent=text;ui.status.classList.toggle('error',error)}
 function setBusy(value){busy=value;for(const el of [ui.upload,ui.folder,ui['choose-files'],ui.sample,ui.clear,ui.mode])el.disabled=value;ui['choose-folder'].disabled=value||!folderSupported;ui.submit.disabled=value||!chunks.length}
 function render(){
@@ -70,17 +72,33 @@ ui.ask.addEventListener('submit',async e=>{
   const mode=ui.mode.value;setBusy(true);status('Searching documents…');
   let hits=[],answer='',label='Quick search',warning='';
   try{
-    if(mode==='keyword')hits=keywordSearch(chunks,question);
+    if(mode==='openai'){
+      if(!getProfile()?.has_key)throw new Error('Save your OpenAI API key in Settings first.');
+      status('Sending extracted PDF text to OpenAI…');
+      const result=await askOpenAI(question,fullPageContext(docs));
+      display(question,result.answer,[],'OpenAI · '+result.model+' · verify cited pages');
+      ui.question.value='';status('Ready for another question.');return;
+    }
+    const overview=isOverview(question);
+    if(overview){hits=overviewPassages(chunks,mode==='ai'?3:4);label='Document overview · representative excerpts';}
+    else if(mode==='keyword')hits=keywordSearch(chunks,question);
     else {
       try{if(!vectors)vectors=await runModel('embed',chunks.map(c=>c.text),status);
-        const [q]=await runModel('embed',[question],status);hits=semanticSearch(chunks,vectors,q,mode==='ai'?3:4);label='Local semantic retrieval';
+        const [q]=await runModel('embed',[question],status);const exact=keywordSearch(chunks,question,3),semantic=semanticSearch(chunks,vectors,q,3);hits=[...new Map([...exact,...semantic].map(x=>[x.id,x])).values()].slice(0,3);label='Hybrid retrieval';
       }catch(e){warning='Semantic model unavailable; using quick search: '+e.message;hits=keywordSearch(chunks,question,mode==='ai'?3:4);label='Quick search fallback'}
     }
-    answer=extractiveAnswer(hits);
+    if(mode==='ai'&&!hits.length){hits=overviewPassages(chunks,3);label='Limited document excerpts';warning+=(warning?' · ':'')+'No strong matches; the AI will use limited representative excerpts.'}
+    answer=overview?'Representative excerpts from the document are shown below. This is not a generated summary.':extractiveAnswer(hits);
     if(mode==='ai'&&hits.length){
       try{answer=await runModel('answer',makePrompt(question,hits),status);label='Local AI-generated answer · verify sources'}
       catch(e){warning+=(warning?' · ':'')+'AI model unavailable; showing retrieved passages: '+e.message}
     }
     display(question,answer,hits,label);ui.question.value='';status(warning||'Ready for another question.',!!warning);
   }catch(e){status('Search failed: '+e.message,true)}finally{setBusy(false)}
-});render();
+});
+setupProfile(profile=>{
+  const option=ui.mode.querySelector('option[value="openai"]');option.disabled=!profile?.has_key;
+  if(option.disabled&&ui.mode.value==='openai')ui.mode.value='ai';
+  ui['mode-info'].textContent=descriptions[ui.mode.value];
+});
+render();

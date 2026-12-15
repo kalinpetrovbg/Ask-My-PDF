@@ -12,10 +12,10 @@
   <a class="skip" href="#question">Skip to question</a>
   <header class="app-header"><div class="header-inner">
     <img src="./logo.svg" alt="AskMyPDF" width="172" height="54">
-    <div class="header-right"><span class="privacy">Local processing</span><a href="https://github.com/kalinpetrovbg/Ask-My-PDF">GitHub ↗</a></div>
+    <div class="header-right"><span class="privacy">PDF assistant</span><a href="https://github.com/kalinpetrovbg/Ask-My-PDF">GitHub ↗</a></div>
   </div></header>
-  <div class="app-bar"><div class="bar-inner"><span>PDF chat</span><small>No account or API key required</small></div></div>
-  <main>
+  <div class="app-bar"><div class="bar-inner"><nav class="app-nav" aria-label="Main navigation"><a href="#chat">PDF chat</a><a href="#settings">Settings</a></nav><small>Free local AI · Optional OpenAI</small></div></div>
+  <main id="chat-view">
     <aside class="panel library" aria-labelledby="library-heading">
       <h2 id="library-heading">Documents</h2>
       <div class="upload-actions">
@@ -34,12 +34,13 @@
       <div class="divider"></div>
       <label for="mode" class="field-label">Answer mode</label>
       <select id="mode">
-        <option value="keyword">Quick search</option>
-        <option value="semantic">Semantic search</option>
-        <option value="ai">AI answer (WebGPU)</option>
+        <option value="ai" selected>Free AI (local)</option>
+        <option value="keyword">Quick search (free)</option>
+        <option value="openai" disabled>OpenAI API (your key)</option>
       </select>
-      <p id="mode-info" class="fine">Find relevant passages by matching words. No model download.</p>
-      <details class="help"><summary>About local AI</summary><p>AI modes download model weights from Hugging Face and model runtimes from their providers. No PDF text or questions are uploaded by this app. Models can be large. Browser memory and hardware limits apply.</p></details>
+      <p id="mode-info" class="fine">Free local AI is less accurate than a capable OpenAI model. Requires WebGPU and a first-use model download.</p>
+      <p class="fine"><a href="#settings">Configure OpenAI API in Settings</a></p>
+      <details class="help"><summary>About local AI</summary><p>AI modes download model weights from Hugging Face and model runtimes from their providers. Free modes do not upload PDF text or questions. OpenAI mode sends extracted text to the configured backend and OpenAI. Models can be large. Browser memory and hardware limits apply.</p></details>
     </aside>
     <section class="panel chat" aria-labelledby="chat-heading">
       <div class="chat-head"><h1 id="chat-heading">Ask a question</h1><span id="counts">No documents loaded</span></div>
@@ -50,6 +51,28 @@
       </form>
       <p id="status" role="status" aria-live="polite">Add a PDF or try the sample to get started.</p>
       <div id="history" aria-live="polite" aria-label="Answers"></div>
+    </section>
+  </main>
+  <main id="settings-view" class="settings-main" hidden>
+    <section class="panel settings-panel">
+      <h1>Settings</h1>
+      <p>Free AI is available without an account. For typically higher-quality answers, use your own OpenAI API key.</p>
+      <p id="profile-status" role="status" aria-live="polite"></p>
+      <div id="profile-unavailable" hidden><h2>Account service unavailable</h2><p>The GitHub Pages edition does not have a profile server. Use the hosted backend edition to create an account and securely save an API key. Free modes remain available.</p></div>
+      <form id="profile-auth" hidden>
+        <h2>Sign in or create an account</h2>
+        <label for="profile-user">Username</label><input id="profile-user" autocomplete="username" minlength="3" maxlength="48" pattern="[a-zA-Z0-9_.-]+" required>
+        <label for="profile-password">Password (at least 12 characters)</label><input id="profile-password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
+        <div class="side-actions"><button type="submit" value="login">Sign in</button><button type="submit" value="register">Create account</button></div>
+      </form>
+      <form id="profile-settings" hidden>
+        <div class="chat-head"><h2 id="profile-name"></h2><button id="profile-logout" type="button">Sign out</button></div>
+        <label for="api-key">OpenAI API key</label><input id="api-key" type="password" autocomplete="off" maxlength="512" placeholder="sk-… (leave blank to keep saved key)">
+        <p id="key-status" class="fine"></p><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">Get an API key</a>
+        <label for="api-model">Model</label><select id="api-model"><option value="gpt-6-luna">GPT-6 Luna</option><option value="gpt-6.1-terra">GPT-6.1 Terra</option></select>
+        <p class="fine">Your key is encrypted on the server and is not returned to the browser. The service operator controls the server. OpenAI mode sends the question and extracted PDF text to the server and OpenAI; API usage is billed to your API account. Free modes remain local. Do not send sensitive documents unless authorized.</p>
+        <div class="side-actions"><button type="submit" class="primary">Save settings</button><button id="remove-key" type="button">Remove key</button></div>
+      </form>
     </section>
   </main>
   <footer><span>AskMyPDF · Browser edition · <a href="https://github.com/kalinpetrovbg/Ask-My-PDF">Python edition &amp; source</a></span><details class="help"><summary>Privacy &amp; limitations</summary><p>Documents and chat history are not saved after reload. Scanned PDFs require OCR, which is not included. AI-generated answers may be inaccurate.</p></details></footer>

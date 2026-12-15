@@ -7,6 +7,15 @@ on:
 permissions:
   contents: read
 jobs:
+  profile-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r profile_api/requirements.txt httpx
+      - run: python -m unittest profile_api.test_app
   verify:
     runs-on: ubuntu-24.04
     defaults:
@@ -28,7 +37,7 @@ jobs:
           path: web/dist
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: verify
+    needs: [verify, profile-tests]
     runs-on: ubuntu-24.04
     permissions:
       pages: write
