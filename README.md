@@ -16,15 +16,15 @@ npm run dev
 
 Use **Choose Files** or **Choose Folder** (supported browsers) to load up to five text-based PDFs (30 MB each, 200 pages in total), or try the built-in sample. Folder selection includes subfolders, ignores non-PDF files and preserves relative paths in citations. Selections exceeding the file count limit are rejected without replacing the current library. Free AI — Fast is selected by default. Three modes:
 
-- **Free AI — Fast (default):** Qwen 3.5 0.8B via WebLLM/WebGPU, approximately 1.6 GB GPU memory with FP16 support.
-- **Free AI — Advanced:** Qwen 3.5 4B, approximately 3.8 GB GPU memory with FP16 support, more evidence and a longer output budget. Both local models use 4-bit quantization and 4K context. Devices without shader-f16 use the more memory-demanding FP32 variants (approximately 1.8 / 4.6 GB). Models download on first use and only one generation model stays loaded. Local answers are less reliable than capable cloud models; hybrid retrieval is internal. If the device or model fails, explicitly labeled excerpts are shown instead of a generated answer.
+- **Free AI — Fast (default):** Qwen 2.5 0.5B via WebLLM/WebGPU, approximately 0.95–1.1 GB catalog GPU memory depending on precision. Uses keyword retrieval and representative excerpts, no embedding model, a 2K context and at most 180 output tokens. Actual system usage may be higher.
+- **Free AI — Advanced:** Qwen 3.5 4B, approximately 3.8 GB GPU memory with FP16 support, more evidence and a longer output budget. Both local models use 4-bit quantization; Advanced uses 4K context. Devices without shader-f16 use the more memory-demanding FP32 variants. Models download on first use and only one generation model stays loaded. Local answers are less reliable than capable cloud models; hybrid retrieval is internal to Advanced; its embedding model is released before generation. Mode switches terminate the previous worker and timed-out local operations are stopped when the browser remains responsive. These measures cannot prevent all driver or GPU stalls. If the device or model fails, explicitly labeled excerpts are shown instead of a generated answer.
 - **OpenAI API (hosted edition):** user-owned key stored encrypted in a server-side profile. Sends all extracted pages up to 120,000 characters, with filenames/page numbers, to the Responses API; rejects larger requests instead of silently truncating. Model charges are the user's responsibility. No key is required for free modes.
 
 PDF.js extracts text locally; chunks retain filename and page. Model downloads use third-party hosts; in free modes uploaded text/questions are processed in the browser, not sent to an inference API. OpenAI mode sends extracted text and questions to the hosted server and OpenAI. No persistent document or chat storage. Model assets may be cached by the browser. Scanned PDFs need OCR; encrypted PDFs, very large documents and unsupported hardware may fail. Local models may hallucinate; check passages, do not treat output as authoritative. The heuristic similarity cutoff is not a calibrated confidence score. Browser AI quality, latency and hardware compatibility still require real-device validation.
 
 ### Architecture
 
-PDF.js → page-aware overlapping chunks → hybrid keyword / normalized semantic vector retrieval → evidence → Fast or Advanced WebGPU generation (or explicit excerpt fallback).
+PDF.js → page-aware overlapping chunks → keyword (Fast) or hybrid keyword / normalized semantic vector retrieval (Advanced) → evidence → Fast or Advanced WebGPU generation (or explicit excerpt fallback).
 
 ### Tests and GitHub Pages
 

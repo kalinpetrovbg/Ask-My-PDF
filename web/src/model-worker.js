@@ -27,6 +27,10 @@ self.onmessage=async({data:{id,action,payload}})=>{
      const adapter=await self.navigator.gpu?.requestAdapter();
      if(!adapter)throw new Error('WebGPU is not available on this device.');
      const config=localModel(payload.mode,adapter.features.has('shader-f16'));
+     if(embedder){
+       report('Releasing embedding model…');
+       try{await embedder.dispose()}finally{embedder=undefined}
+     }
      if(engine&&loadedModel!==config.modelId){
        report('Releasing previous model…');
        try{await engine.unload()}finally{engine=undefined;loadedModel=undefined}
@@ -35,7 +39,7 @@ self.onmessage=async({data:{id,action,payload}})=>{
        report('Loading '+config.name+'…');
        const {CreateMLCEngine,prebuiltAppConfig}=await import('@mlc-ai/web-llm');
        if(!prebuiltAppConfig.model_list.some(x=>x.model_id===config.modelId))throw new Error('Model is missing from this WebLLM release.');
-       engine=await CreateMLCEngine(config.modelId,{initProgressCallback:p=>report(p.text||'Loading '+config.name+'…')},{context_window_size:4096});
+       engine=await CreateMLCEngine(config.modelId,{initProgressCallback:p=>report(p.text||'Loading '+config.name+'…')},{context_window_size:config.context});
        loadedModel=config.modelId;
      }
      report('Generating with '+config.name+' on your device…');

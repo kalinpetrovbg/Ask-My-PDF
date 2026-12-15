@@ -11,7 +11,7 @@ const folderSupported='webkitdirectory' in ui.folder;
 if(!folderSupported){ui['choose-folder'].disabled=true;$('folder-help').textContent='Folder selection is unavailable in this browser. Use Choose Files.';}
 ui['choose-files'].addEventListener('click',()=>ui.upload.click());
 ui['choose-folder'].addEventListener('click',()=>ui.folder.click());
-const descriptions={fast:'Qwen 3.5 0.8B · Free, faster, but less accurate than Advanced or OpenAI. Approximately 1.6 GB GPU memory with FP16 support.',advanced:'Qwen 3.5 4B · Free, typically better answers, but slower. Approximately 3.8 GB GPU memory with FP16 support. Still less reliable than capable cloud AI.',openai:'Uses your saved OpenAI key. Typically more accurate; extracted PDF text and questions are sent to the server and OpenAI. API charges apply.'};
+const descriptions={fast:'Qwen 2.5 0.5B · Free, lightweight, but less accurate than Advanced or OpenAI. Uses a smaller context and keyword retrieval to reduce load.',advanced:'Qwen 3.5 4B · Free, typically better answers, but slower. Approximately 3.8 GB GPU memory with FP16 support. Still less reliable than capable cloud AI.',openai:'Uses your saved OpenAI key. Typically more accurate; extracted PDF text and questions are sent to the server and OpenAI. API charges apply.'};
 function status(text,error=false){ui.status.textContent=text;ui.status.classList.toggle('error',error)}
 function setBusy(value){busy=value;for(const el of [ui.upload,ui.folder,ui['choose-files'],ui.sample,ui.clear,ui.mode])el.disabled=value;ui['choose-folder'].disabled=value||!folderSupported;ui.submit.disabled=value||!chunks.length}
 function render(){
@@ -24,7 +24,7 @@ function replaceLibrary(next){
   const nextChunks=chunkPages(next.flatMap(d=>d.pages));
   docs=next;chunks=nextChunks;vectors=null;ui.history.replaceChildren();render();
 }
-ui.mode.addEventListener('change',()=>{ui['mode-info'].textContent=descriptions[ui.mode.value]});
+ui.mode.addEventListener('change',()=>{resetModels();vectors=null;ui['mode-info'].textContent=descriptions[ui.mode.value]});
 ui.clear.addEventListener('click',()=>{if(busy)return;replaceLibrary([]);resetModels();status('Library and answers cleared.')});
 ui.sample.addEventListener('click',()=>{
   if(busy)return;
@@ -90,7 +90,7 @@ ui.ask.addEventListener('submit',async e=>{
     let gpuAvailable=false;
     try{await runModel('check',null,status);gpuAvailable=true}
     catch(e){warning='Local AI unavailable; showing excerpts, not a generated answer: '+e.message}
-    if(gpuAvailable&&!overview){
+    if(gpuAvailable&&!overview&&mode==='advanced'){
       try{
         if(!vectors)vectors=await runModel('embed',chunks.map(c=>c.text),status);
         const [q]=await runModel('embed',[question],status);
@@ -104,8 +104,8 @@ ui.ask.addEventListener('submit',async e=>{
       const evidence=hits.length?hits:overviewPassages(chunks,Math.min(config.passages,4));
       if(!hits.length)warning+=(warning?' · ':'')+'No strong matches; the AI will use limited representative excerpts.';
       try{
-        // Cap passage length to allow space for multilingual text and the answer in 4K context.
-        const bounded=evidence.map(c=>({...c,text:c.text.slice(0,mode==='advanced'?650:800)}));
+        // Bound evidence to leave room for the question and output.
+        const bounded=evidence.map(c=>({...c,text:c.text.slice(0,config.passageChars)}));
         const result=await runModel('answer',{mode,messages:makePrompt(question,bounded)},status);
         answer=result.answer;hits=bounded;label='Local AI · '+result.model+' · verify sources';
       }catch(e){

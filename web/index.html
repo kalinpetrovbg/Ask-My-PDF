@@ -38,9 +38,9 @@
         <option value="advanced">Free AI — Advanced</option>
         <option value="openai" disabled>OpenAI API (your key)</option>
       </select>
-      <p id="mode-info" class="fine">Qwen 3.5 0.8B · Free, faster, but less accurate than Advanced or OpenAI. Requires WebGPU.</p>
+      <p id="mode-info" class="fine">Qwen 2.5 0.5B · Free, lightweight, but less accurate than Advanced or OpenAI. Requires WebGPU.</p>
       <p class="fine"><a href="#settings">Configure OpenAI API in Settings</a></p>
-      <details class="help"><summary>About local AI</summary><p>AI modes download model weights from Hugging Face and model runtimes from their providers. Free modes do not upload PDF text or questions. OpenAI mode sends extracted text to the configured backend and OpenAI. Fast needs approximately 1.6 GB of GPU memory; Advanced approximately 3.8 GB with FP16 support (more without it). The first use downloads model weights. If generation is unavailable, the app explicitly labels relevant excerpts as a fallback.</p></details>
+      <details class="help"><summary>About local AI</summary><p>AI modes download model weights from Hugging Face and model runtimes from their providers. Free modes do not upload PDF text or questions. OpenAI mode sends extracted text to the configured backend and OpenAI. Fast needs approximately 0.95–1.1 GB of GPU memory for the model; Advanced approximately 3.8 GB with FP16 support (more without it). Actual total usage can be higher. Integrated GPUs and drivers may still stall. The first use downloads model weights. If generation is unavailable, the app explicitly labels relevant excerpts as a fallback.</p></details>
     </aside>
     <section class="panel chat" aria-labelledby="chat-heading">
       <div class="chat-head"><h1 id="chat-heading">Ask a question</h1><span id="counts">No documents loaded</span></div>
@@ -56,7 +56,7 @@
   <main id="settings-view" class="settings-main" hidden>
     <section class="panel settings-panel">
       <h1>Settings</h1>
-      <p>Fast and Advanced are free local models, available without an account. Advanced is more demanding on your GPU. For typically higher-quality answers, use your own OpenAI API key.</p>
+      <p>Fast and Advanced are free local models, available without an account. Advanced is more demanding on your GPU. Fast uses a smaller context window and does not load an embedding model. For typically higher-quality answers, use your own OpenAI API key.</p>
       <p id="profile-status" role="status" aria-live="polite"></p>
       <div id="profile-unavailable" hidden><h2>Account service unavailable</h2><p>The GitHub Pages edition does not have a profile server. Use the hosted backend edition to create an account and securely save an API key. Fast and Advanced remain available.</p></div>
       <form id="profile-auth" hidden>

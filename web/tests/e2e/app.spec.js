@@ -16,7 +16,7 @@ test.beforeEach(async({page})=>{
         queueMicrotask(()=>{
           const enabled=window.__testModelAvailable===true;
           if(!enabled){this.onmessage?.({data:{id,error:'WebGPU is not available on this device.'}});return}
-          const result=action==='check'?{f16:true}:action==='embed'?payload.map(()=>[1,0]):{answer:'Mock PDF answer: '+payload.mode,model:payload.mode==='advanced'?'Qwen 3.5 4B':'Qwen 3.5 0.8B'};
+          const result=action==='check'?{f16:true}:action==='embed'?payload.map(()=>[1,0]):{answer:'Mock PDF answer: '+payload.mode,model:payload.mode==='advanced'?'Qwen 3.5 4B':'Qwen 2.5 0.5B'};
           this.onmessage?.({data:{id,result}});
         });
       }
@@ -146,7 +146,7 @@ test('three modes only and local model routing',async({page})=>{
   expect(await page.locator('#mode option').evaluateAll(options=>options.map(o=>o.value))).toEqual(['fast','advanced','openai']);
   await page.evaluate(()=>{window.__testModelAvailable=true});
   await page.getByRole('button',{name:'Try sample'}).click();
-  for(const [mode,model] of [['fast','Qwen 3.5 0.8B'],['advanced','Qwen 3.5 4B'],['fast','Qwen 3.5 0.8B']]){
+  for(const [mode,model] of [['fast','Qwen 2.5 0.5B'],['advanced','Qwen 3.5 4B'],['fast','Qwen 2.5 0.5B']]){
     await page.locator('#mode').selectOption(mode);
     await page.getByLabel('Question about your PDF').fill('What is this file about?');
     await page.getByRole('button',{name:'Ask PDF'}).click();

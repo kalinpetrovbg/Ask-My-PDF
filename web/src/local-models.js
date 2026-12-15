@@ -1,7 +1,7 @@
 // Supported local profiles. Only one language model is loaded at a time.
 export const LOCAL_MODELS=Object.freeze({
-  fast:Object.freeze({name:'Qwen 3.5 0.8B',id:'Qwen3.5-0.8B',passages:4,maxTokens:256}),
-  advanced:Object.freeze({name:'Qwen 3.5 4B',id:'Qwen3.5-4B',passages:8,maxTokens:512})
+  fast:Object.freeze({name:'Qwen 2.5 0.5B',id:'Qwen2.5-0.5B-Instruct',passages:3,maxTokens:180,context:2048,passageChars:500}),
+  advanced:Object.freeze({name:'Qwen 3.5 4B',id:'Qwen3.5-4B',passages:8,maxTokens:512,context:4096,passageChars:650})
 });
 export function localModel(mode,hasF16=true){
   const config=LOCAL_MODELS[mode];
@@ -10,7 +10,7 @@ export function localModel(mode,hasF16=true){
 }
 export function localRequest(mode,messages){
   const config=localModel(mode);
-  return {messages,max_tokens:config.maxTokens,temperature:0.2,extra_body:{enable_thinking:false}};
+  return {messages,max_tokens:config.maxTokens,temperature:0.2,...(mode==='advanced'?{extra_body:{enable_thinking:false}}:{})};
 }
 export function mergeRankings(exact,semantic,k){
   const combined=new Map();
