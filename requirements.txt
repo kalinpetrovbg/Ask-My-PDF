@@ -1,0 +1,8 @@
+streamlit==1.50.0
+streamlit_cookies_manager==0.2.0
+numpy==2.3.3
+pypdf==6.1.1
+sentence_transformers==5.1.1
+dotenv==0.9.9
+openai==2.0.1
+faiss-cpu==1.12.0
