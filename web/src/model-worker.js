@@ -1,6 +1,7 @@
-let embedder,engine;
+import {localModel,localRequest} from './local-models.js';
+let embedder,engine,loadedModel;
 const MODEL='Xenova/paraphrase-multilingual-MiniLM-L12-v2';
-const LLM='Qwen2.5-0.5B-Instruct-q4f16_1-MLC';
+
 self.onmessage=async({data:{id,action,payload}})=>{
  const report=progress=>self.postMessage({id,progress});
  try{
@@ -18,12 +19,30 @@ self.onmessage=async({data:{id,action,payload}})=>{
        const output=await embedder(payload.slice(i,i+8),{pooling:'mean',normalize:true});
        result.push(...output.tolist());report('Embedding '+Math.min(i+8,payload.length)+' / '+payload.length);
      }
+   }else if(action==='check'){
+     const adapter=await self.navigator.gpu?.requestAdapter();
+     if(!adapter)throw new Error('WebGPU is not available on this device.');
+     result={f16:adapter.features.has('shader-f16')};
    }else if(action==='answer'){
-     if(!self.navigator.gpu)throw new Error('WebGPU is not available on this device.');
-     if(!engine){report('Downloading local language model…');const {CreateMLCEngine}=await import('@mlc-ai/web-llm');engine=await CreateMLCEngine(LLM,{initProgressCallback:p=>report(p.text||'Loading language model…')},{context_window_size:2048})}
-     report('Generating on your device…');
-     const reply=await engine.chat.completions.create({messages:payload,max_tokens:220,temperature:0.1});
-     result=reply.choices[0]?.message?.content||'No answer generated.';
+     const adapter=await self.navigator.gpu?.requestAdapter();
+     if(!adapter)throw new Error('WebGPU is not available on this device.');
+     const config=localModel(payload.mode,adapter.features.has('shader-f16'));
+     if(engine&&loadedModel!==config.modelId){
+       report('Releasing previous model…');
+       try{await engine.unload()}finally{engine=undefined;loadedModel=undefined}
+     }
+     if(!engine){
+       report('Loading '+config.name+'…');
+       const {CreateMLCEngine,prebuiltAppConfig}=await import('@mlc-ai/web-llm');
+       if(!prebuiltAppConfig.model_list.some(x=>x.model_id===config.modelId))throw new Error('Model is missing from this WebLLM release.');
+       engine=await CreateMLCEngine(config.modelId,{initProgressCallback:p=>report(p.text||'Loading '+config.name+'…')},{context_window_size:4096});
+       loadedModel=config.modelId;
+     }
+     report('Generating with '+config.name+' on your device…');
+     const reply=await engine.chat.completions.create(localRequest(payload.mode,payload.messages));
+     const text=(reply.choices[0]?.message?.content||'').replace(/<think>[\s\S]*?<\/think>/g,'').trim();
+     if(!text||text.includes('<think>'))throw new Error('Local model did not return a complete answer.');
+     result={answer:text,model:config.name};
    }else throw new Error('Unknown model action');
    self.postMessage({id,result});
  }catch(e){self.postMessage({id,error:e instanceof Error?e.message:String(e)})}

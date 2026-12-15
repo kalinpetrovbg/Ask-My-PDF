@@ -34,13 +34,13 @@
       <div class="divider"></div>
       <label for="mode" class="field-label">Answer mode</label>
       <select id="mode">
-        <option value="ai" selected>Free AI (local)</option>
-        <option value="keyword">Quick search (free)</option>
+        <option value="fast" selected>Free AI — Fast</option>
+        <option value="advanced">Free AI — Advanced</option>
         <option value="openai" disabled>OpenAI API (your key)</option>
       </select>
-      <p id="mode-info" class="fine">Free local AI is less accurate than a capable OpenAI model. Requires WebGPU and a first-use model download.</p>
+      <p id="mode-info" class="fine">Qwen 3.5 0.8B · Free, faster, but less accurate than Advanced or OpenAI. Requires WebGPU.</p>
       <p class="fine"><a href="#settings">Configure OpenAI API in Settings</a></p>
-      <details class="help"><summary>About local AI</summary><p>AI modes download model weights from Hugging Face and model runtimes from their providers. Free modes do not upload PDF text or questions. OpenAI mode sends extracted text to the configured backend and OpenAI. Models can be large. Browser memory and hardware limits apply.</p></details>
+      <details class="help"><summary>About local AI</summary><p>AI modes download model weights from Hugging Face and model runtimes from their providers. Free modes do not upload PDF text or questions. OpenAI mode sends extracted text to the configured backend and OpenAI. Fast needs approximately 1.6 GB of GPU memory; Advanced approximately 3.8 GB with FP16 support (more without it). The first use downloads model weights. If generation is unavailable, the app explicitly labels relevant excerpts as a fallback.</p></details>
     </aside>
     <section class="panel chat" aria-labelledby="chat-heading">
       <div class="chat-head"><h1 id="chat-heading">Ask a question</h1><span id="counts">No documents loaded</span></div>
@@ -56,9 +56,9 @@
   <main id="settings-view" class="settings-main" hidden>
     <section class="panel settings-panel">
       <h1>Settings</h1>
-      <p>Free AI is available without an account. For typically higher-quality answers, use your own OpenAI API key.</p>
+      <p>Fast and Advanced are free local models, available without an account. Advanced is more demanding on your GPU. For typically higher-quality answers, use your own OpenAI API key.</p>
       <p id="profile-status" role="status" aria-live="polite"></p>
-      <div id="profile-unavailable" hidden><h2>Account service unavailable</h2><p>The GitHub Pages edition does not have a profile server. Use the hosted backend edition to create an account and securely save an API key. Free modes remain available.</p></div>
+      <div id="profile-unavailable" hidden><h2>Account service unavailable</h2><p>The GitHub Pages edition does not have a profile server. Use the hosted backend edition to create an account and securely save an API key. Fast and Advanced remain available.</p></div>
       <form id="profile-auth" hidden>
         <h2>Sign in or create an account</h2>
         <label for="profile-user">Username</label><input id="profile-user" autocomplete="username" minlength="3" maxlength="48" pattern="[a-zA-Z0-9_.-]+" required>
