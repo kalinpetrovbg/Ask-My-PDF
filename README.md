@@ -1,4 +1,44 @@
-# PDF RAG - Chat
+<p align="center"><img src="web/public/logo.svg" alt="AskMyPDF" width="300"></p>
+
+# AskMyPDF
+
+**Your PDF. Your questions. Your answers.**
+
+Two implementations of PDF question answering in one repository: a local browser application and the original Python/Streamlit RAG system.
+
+## Browser edition (new)
+
+```sh
+cd web
+npm install
+npm run dev
+```
+
+Choose up to five text-based PDFs (30 MB each, 200 pages in total), or try the built-in sample. Three modes:
+
+- **Quick search:** weighted keyword retrieval, no model download.
+- **Semantic search:** multilingual MiniLM embeddings with Transformers.js/ONNX WASM, cosine retrieval and page-level excerpts.
+- **AI answer:** optional Qwen2.5 0.5B via WebLLM/WebGPU, grounded in retrieved excerpts. If model initialization fails, retrieval remains available. No OpenAI key is required for this edition.
+
+PDF.js extracts text locally; chunks retain filename and page. Model downloads use third-party hosts; uploaded text/questions are processed in the browser, not sent to an inference API. No persistent document or chat storage. Model assets may be cached by the browser. Scanned PDFs need OCR; encrypted PDFs, very large documents and unsupported hardware may fail. Local models may hallucinate; check passages, do not treat output as authoritative. The heuristic similarity cutoff is not a calibrated confidence score. Browser AI quality, latency and hardware compatibility still require real-device validation.
+
+### Architecture
+
+PDF.js → page-aware overlapping chunks → keyword / normalized semantic vector retrieval → excerpts → optional WebGPU generation.
+
+### Tests and GitHub Pages
+
+```sh
+cd web
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+The CI workflow runs unit tests and desktop/mobile Chromium E2E tests against the built site before deployment. E2E exercises actual text PDF extraction, sample, invalid file, no-match and viewport; it does not download the models or establish real-device inference quality. Configure Settings → Pages → Source → GitHub Actions for the workflow to publish. The production URL will be https://kalinpetrovbg.github.io/Ask-My-PDF/ after a successful deployment.
+
+## Original Python edition
 
 ## Overview
 

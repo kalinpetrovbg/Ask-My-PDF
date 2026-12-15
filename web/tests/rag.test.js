@@ -1,0 +1,12 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {chunkPages,keywordSearch,cosine,semanticSearch,makePrompt,extractiveAnswer,tokens} from '../src/rag.js';
+const pages=[{document:'a.pdf',page:1,text:'The project budget is 120000 euros. Solar research.'},{document:'a.pdf',page:2,text:'The pilot lasts six months.'},{document:'б.pdf',page:1,text:'Бюджетът е сто хиляди лева.'}];
+test('page boundaries and provenance',()=>{const c=chunkPages(pages);assert.equal(c.length,3);assert.equal(c[1].page,2);assert.equal(c[2].document,'б.pdf')});
+test('overlap and no infinite loop',()=>{const c=chunkPages([{document:'a',page:1,text:'1 2 3 4 5 6'}],{size:3,overlap:1});assert.deepEqual(c.map(x=>x.text),['1 2 3','3 4 5','5 6']);assert.throws(()=>chunkPages(pages,{size:3,overlap:3}))});
+test('empty pages ignored',()=>assert.deepEqual(chunkPages([{text:'  '}]),[]));
+test('keyword relevance and missing results',()=>{const c=chunkPages(pages);assert.equal(keywordSearch(c,'What is the budget?')[0].page,1);assert.deepEqual(keywordSearch(c,'galaxy'),[]);assert.deepEqual(keywordSearch(c,'the and'),[])});
+test('Cyrillic and Unicode',()=>{assert.deepEqual(tokens('БЮДЖЕТЪТ 12'),['бюджетът','12']);assert.equal(keywordSearch(chunkPages(pages),'Бюджетът')[0].document,'б.pdf')});
+test('cosine validates vectors',()=>{assert.equal(cosine([1,0],[1,0]),1);assert.equal(cosine([1,0],[0,1]),0);assert.equal(cosine([NaN],[1]),-1);assert.equal(cosine([1],[1,2]),-1)});
+test('semantic ranking and threshold',()=>{const c=chunkPages(pages);assert.equal(semanticSearch(c,[[0,1],[1,0],[-1,0]],[1,0])[0].page,2);assert.equal(semanticSearch(c,[[0,1],[1,0],[-1,0]],[1,0]).length,1);assert.throws(()=>semanticSearch(c,[],[1]))});
+test('prompt cites and distrusts evidence',()=>{const p=makePrompt('Budget?',chunkPages(pages).slice(0,1));assert.match(p[0].content,/untrusted/);assert.match(p[1].content,/\[1\] a.pdf — p. 1/);assert.match(extractiveAnswer([]),/No sufficiently/)});

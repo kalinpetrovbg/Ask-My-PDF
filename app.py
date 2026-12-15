@@ -15,11 +15,11 @@ STORE_DIR = S["STORE_DIR"]
 DEFAULT_TOP_K = S["DEFAULT_TOP_K"]
 PREVIEW_LIMIT = S["PREVIEW_LIMIT"]
 
-st.set_page_config(page_title="PDF RAG — Chat", page_icon="📚", layout="wide")
+st.set_page_config(page_title="AskMyPDF", page_icon="📚", layout="wide")
 inject_css()
 
 # Header
-st.title("📚 PDF RAG — Chat")
+st.title("📚 AskMyPDF")
 st.caption(
     f"Interact with the PDFs in your `{DATA_DIR}` folder. "
     "Responses are generated exclusively from the provided PDFs; "
